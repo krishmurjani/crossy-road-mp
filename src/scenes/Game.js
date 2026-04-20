@@ -4,6 +4,7 @@ import { generateSprites } from '../assets/sprites.js'
 import Player from '../game/Player.js'
 import Controls from '../game/Controls.js'
 import Hazards from '../game/Hazards.js'
+import HUD from '../ui/HUD.js'
 
 const VISIBLE_AHEAD = 14
 const VISIBLE_BEHIND = 3
@@ -39,6 +40,9 @@ export default class Game extends Phaser.Scene {
     this.cameras.main.startFollow(this.player.sprite, true, 0.08, 0.08)
     this.cameras.main.setFollowOffset(0, this.scale.height * 0.22)
 
+    this.hud = new HUD(this)
+    this._maxRow = 0
+
     const emitter = new Phaser.Events.EventEmitter()
     new Controls(this, emitter)
 
@@ -59,6 +63,10 @@ export default class Game extends Phaser.Scene {
     if (moved) {
       this._buildVisibleLanes(this.player.row)
       this._spawnHazardLanes(this.player.row)
+      if (this.player.row > this._maxRow) {
+        this._maxRow = this.player.row
+        this.hud.setScore(this._maxRow)
+      }
     }
   }
 
@@ -155,7 +163,7 @@ export default class Game extends Phaser.Scene {
     this._dead = true
     this.player.kill(() => {
       this.time.delayedCall(600, () => {
-        this.scene.start('GameOver', { score: this.player.row })
+        this.scene.start('GameOver', { score: this._maxRow })
       })
     })
   }
