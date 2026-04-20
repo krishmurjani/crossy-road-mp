@@ -5,20 +5,30 @@ import Player from '../game/Player.js'
 import Controls from '../game/Controls.js'
 import Hazards from '../game/Hazards.js'
 import HUD from '../ui/HUD.js'
+import Opponent from '../game/Opponent.js'
+import { updatePosition, reportDeath, subscribeToOpponent } from '../firebase/room.js'
 
 const VISIBLE_AHEAD = 14
 const VISIBLE_BEHIND = 3
 const EAGLE_IDLE_MS = 5000
+const SYNC_INTERVAL_MS = 80
 
 export default class Game extends Phaser.Scene {
   constructor() { super('Game') }
 
   init(data) {
-    this.mapSeed = data?.seed ?? Math.floor(Math.random() * 0xFFFFFF)
-    this.playerColor = data?.color ?? 'white'
+    this.mapSeed    = data?.seed ?? Math.floor(Math.random() * 0xFFFFFF)
+    this.playerColor    = data?.color    ?? 'white'
     this.playerInitials = data?.initials ?? 'PLY'
+    this.roomCode   = data?.roomCode  ?? null
+    this.playerId   = data?.playerId  ?? null
+    this.opponentColor    = data?.opponentColor    ?? 'yellow'
+    this.opponentInitials = data?.opponentInitials ?? 'OPP'
     this._dead = false
     this._eagleFired = false
+    this._unsubOpponent = null
+    this._lastSyncTime = 0
+    this._opponentFinalScore = null
   }
 
   create() {
@@ -42,6 +52,22 @@ export default class Game extends Phaser.Scene {
 
     this.hud = new HUD(this)
     this._maxRow = 0
+
+    // Opponent ghost (only in multiplayer)
+    if (this.roomCode) {
+      this.opponent = new Opponent(this, this.opponentColor, this.opponentInitials)
+      const opponentId = this.playerId === 'p1' ? 'p2' : 'p1'
+      this._unsubOpponent = subscribeToOpponent(this.roomCode, opponentId, (data) => {
+        if (!data) return
+        this.opponent.updateFromServer(data)
+        if (data.dead && data.score !== undefined) {
+          this._opponentFinalScore = data.score
+          this.hud.setOpponentScore(data.score)
+        } else if (data.score !== undefined) {
+          this.hud.setOpponentScore(data.score)
+        }
+      })
+    }
 
     const emitter = new Phaser.Events.EventEmitter()
     new Controls(this, emitter)
@@ -115,6 +141,7 @@ export default class Game extends Phaser.Scene {
 
     this.hazards.update(dt)
     this.player.update()
+    this.opponent?.update()
 
     const px = this.player.x
     const py = this.player.y
@@ -156,14 +183,31 @@ export default class Game extends Phaser.Scene {
     if (this.player.y > camBottom + TILE_SIZE * 2) {
       this._die('offscreen')
     }
+
+    // Sync position to Firebase throttled to SYNC_INTERVAL_MS
+    if (this.roomCode && time - this._lastSyncTime > SYNC_INTERVAL_MS) {
+      this._lastSyncTime = time
+      updatePosition(this.roomCode, this.playerId, {
+        x: this.player.col, y: this.player.row, score: this._maxRow
+      }).catch(() => {})
+    }
   }
 
   _die(cause) {
     if (this._dead) return
     this._dead = true
+
+    if (this.roomCode) {
+      reportDeath(this.roomCode, this.playerId, this._maxRow).catch(() => {})
+    }
+
     this.player.kill(() => {
       this.time.delayedCall(600, () => {
-        this.scene.start('GameOver', { score: this._maxRow })
+        this._unsubOpponent?.()
+        this.scene.start('GameOver', {
+          score: this._maxRow,
+          opponentScore: this._opponentFinalScore
+        })
       })
     })
   }
