@@ -7,6 +7,7 @@ import Hazards from '../game/Hazards.js'
 import HUD from '../ui/HUD.js'
 import Opponent from '../game/Opponent.js'
 import { updatePosition, reportDeath, subscribeToOpponent } from '../firebase/room.js'
+import { Sounds } from '../assets/sounds.js'
 
 const VISIBLE_AHEAD = 14
 const VISIBLE_BEHIND = 3
@@ -72,10 +73,10 @@ export default class Game extends Phaser.Scene {
     const emitter = new Phaser.Events.EventEmitter()
     new Controls(this, emitter)
 
-    emitter.on('move-forward', () => this._tryMove('forward'))
-    emitter.on('move-back',    () => this._tryMove('back'))
-    emitter.on('move-left',    () => this._tryMove('left'))
-    emitter.on('move-right',   () => this._tryMove('right'))
+    emitter.on('move-forward', () => { Sounds.unlock(); this._tryMove('forward') })
+    emitter.on('move-back',    () => { Sounds.unlock(); this._tryMove('back') })
+    emitter.on('move-left',    () => { Sounds.unlock(); this._tryMove('left') })
+    emitter.on('move-right',   () => { Sounds.unlock(); this._tryMove('right') })
   }
 
   _rowToY(row) { return -row * TILE_SIZE }
@@ -89,6 +90,7 @@ export default class Game extends Phaser.Scene {
     if (moved) {
       this._buildVisibleLanes(this.player.row)
       this._spawnHazardLanes(this.player.row)
+      Sounds.hop()
       if (this.player.row > this._maxRow) {
         this._maxRow = this.player.row
         this.hud.setScore(this._maxRow)
@@ -153,6 +155,7 @@ export default class Game extends Phaser.Scene {
       if (log) {
         this.player.setOnLog(log, px - log.x)
       } else {
+        Sounds.splash()
         this._die('drown')
         return
       }
@@ -162,12 +165,14 @@ export default class Game extends Phaser.Scene {
 
     // Car collision
     if (lane.type === 'road' && this.hazards.checkCarCollision(px, py)) {
+      Sounds.carHit()
       this._die('car')
       return
     }
 
     // Train collision
     if (lane.type === 'rail' && this.hazards.checkTrainCollision(px, py)) {
+      Sounds.trainHorn()
       this._die('train')
       return
     }
@@ -175,6 +180,7 @@ export default class Game extends Phaser.Scene {
     // Eagle idle check
     if (!this._eagleFired && this.player.getIdleMs() > EAGLE_IDLE_MS) {
       this._eagleFired = true
+      Sounds.eagleScreech()
       this.hazards.spawnEagle(px, py, () => this._die('eagle'))
     }
 

@@ -1,4 +1,5 @@
 import { TILE_SIZE, MAP_COLS } from './MapGenerator.js'
+import { Sounds } from '../assets/sounds.js'
 
 const ROAD_WIDTH = MAP_COLS * TILE_SIZE
 const SPAWN_BUFFER = TILE_SIZE * 3   // off-screen buffer before wrapping
@@ -64,7 +65,12 @@ export default class Hazards {
       const signalSprite = this.scene.add.image(signalX, y - TILE_SIZE * 0.5, 'signal')
         .setDisplaySize(32, 48).setDepth(8)
 
-      // Flash the signal
+      // Flash the signal with ding sounds
+      let dingCount = 0
+      const dingInterval = this.scene.time.addEvent({
+        delay: 400, repeat: 5,
+        callback: () => { Sounds.signalDing(); dingCount++ }
+      })
       this.scene.tweens.add({
         targets: signalSprite, alpha: 0.2,
         yoyo: true, repeat: 5, duration: 250,
