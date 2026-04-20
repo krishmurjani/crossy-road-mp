@@ -3,8 +3,11 @@ import MapGenerator, { TILE_SIZE, MAP_COLS } from '../game/MapGenerator.js'
 import { generateSprites } from '../assets/sprites.js'
 import Player from '../game/Player.js'
 import Controls from '../game/Controls.js'
+import Hazards from '../game/Hazards.js'
 
-const VISIBLE_LANES = 16
+const VISIBLE_AHEAD = 14
+const VISIBLE_BEHIND = 3
+const EAGLE_IDLE_MS = 5000
 
 export default class Game extends Phaser.Scene {
   constructor() { super('Game') }
@@ -13,16 +16,19 @@ export default class Game extends Phaser.Scene {
     this.mapSeed = data?.seed ?? Math.floor(Math.random() * 0xFFFFFF)
     this.playerColor = data?.color ?? 'white'
     this.playerInitials = data?.initials ?? 'PLY'
+    this._dead = false
+    this._eagleFired = false
   }
 
   create() {
     generateSprites(this)
 
     this.map = new MapGenerator(this.mapSeed)
-    this.tileGroup = this.add.group()
-    this.obstacleGroup = this.add.group()
     this._laneCache = {}
     this._buildVisibleLanes(0)
+
+    this.hazards = new Hazards(this, this.map)
+    this._spawnHazardLanes(0)
 
     this.player = new Player(
       this,
@@ -33,81 +39,124 @@ export default class Game extends Phaser.Scene {
     this.cameras.main.startFollow(this.player.sprite, true, 0.08, 0.08)
     this.cameras.main.setFollowOffset(0, this.scale.height * 0.22)
 
-    this.events = new Phaser.Events.EventEmitter()
-    new Controls(this, this.events)
+    const emitter = new Phaser.Events.EventEmitter()
+    new Controls(this, emitter)
 
-    this.events.on('move-forward', () => this._tryMove('forward'))
-    this.events.on('move-back',    () => this._tryMove('back'))
-    this.events.on('move-left',    () => this._tryMove('left'))
-    this.events.on('move-right',   () => this._tryMove('right'))
-
-    console.log('Map seed:', this.mapSeed)
-    console.log('First 20 lanes:', this.map.lanes.slice(0, 20).map(l => l.type))
+    emitter.on('move-forward', () => this._tryMove('forward'))
+    emitter.on('move-back',    () => this._tryMove('back'))
+    emitter.on('move-left',    () => this._tryMove('left'))
+    emitter.on('move-right',   () => this._tryMove('right'))
   }
 
-  _rowToY(row) {
-    return -row * TILE_SIZE
-  }
+  _rowToY(row) { return -row * TILE_SIZE }
 
   _tryMove(direction) {
+    if (this._dead) return
     const moved = this.player.move(direction, (col, row) => {
+      if (row < 0) return false
       return this._isTileWalkable(col, row)
     })
     if (moved) {
       this._buildVisibleLanes(this.player.row)
-      this._updateCamera()
+      this._spawnHazardLanes(this.player.row)
     }
   }
 
   _isTileWalkable(col, row) {
     if (col < 0 || col >= MAP_COLS) return false
     const lane = this.map.getLane(row)
-    // Block tree tiles
     if (lane.type === 'grass') {
       return !lane.obstacles.some(o => o.kind === 'tree' && o.col === col)
     }
     return true
   }
 
-  _updateCamera() {
-    // Prevent camera from going below row 0
-    const minY = this._rowToY(0) + this.scale.height * 0.5
-    this.cameras.main.setBounds(
-      -Infinity, -Infinity, Infinity, minY
-    )
+  _buildVisibleLanes(playerRow) {
+    const start = Math.max(0, playerRow - VISIBLE_BEHIND)
+    const end = playerRow + VISIBLE_AHEAD
+    for (let row = start; row <= end; row++) this._ensureLane(row)
   }
 
-  _buildVisibleLanes(playerRow) {
-    const startRow = Math.max(0, playerRow - 2)
-    const endRow = playerRow + VISIBLE_LANES
-    for (let row = startRow; row <= endRow; row++) {
-      this._ensureLane(row)
-    }
+  _spawnHazardLanes(playerRow) {
+    const start = Math.max(0, playerRow - VISIBLE_BEHIND)
+    const end = playerRow + VISIBLE_AHEAD
+    for (let row = start; row <= end; row++) this.hazards.spawnLane(row)
   }
 
   _ensureLane(row) {
     if (this._laneCache[row]) return
     this._laneCache[row] = true
-
     const lane = this.map.getLane(row)
     const y = this._rowToY(row)
 
     for (let col = 0; col < MAP_COLS; col++) {
-      this.add.image(
-        col * TILE_SIZE + TILE_SIZE / 2, y, `tile_${lane.type}`
-      ).setDisplaySize(TILE_SIZE, TILE_SIZE).setDepth(0)
+      this.add.image(col * TILE_SIZE + TILE_SIZE / 2, y, `tile_${lane.type}`)
+        .setDisplaySize(TILE_SIZE, TILE_SIZE).setDepth(0)
     }
-
     for (const obs of lane.obstacles) {
       if (obs.kind === 'tree') {
-        this.add.image(
-          obs.col * TILE_SIZE + TILE_SIZE / 2, y, 'tree'
-        ).setDisplaySize(TILE_SIZE, TILE_SIZE).setDepth(1)
+        this.add.image(obs.col * TILE_SIZE + TILE_SIZE / 2, y, 'tree')
+          .setDisplaySize(TILE_SIZE, TILE_SIZE).setDepth(1)
       }
     }
   }
 
-  update() {
+  update(time, delta) {
+    if (this._dead) return
+    const dt = delta / 1000
+
+    this.hazards.update(dt)
     this.player.update()
+
+    const px = this.player.x
+    const py = this.player.y
+    const lane = this.map.getLane(this.player.row)
+
+    // River: check log riding or drown
+    if (lane.type === 'river' && !this.player.moving) {
+      const log = this.hazards.getLogAtPlayer(px, py)
+      if (log) {
+        this.player.setOnLog(log, px - log.x)
+      } else {
+        this._die('drown')
+        return
+      }
+    } else if (lane.type !== 'river') {
+      this.player.onLog = null
+    }
+
+    // Car collision
+    if (lane.type === 'road' && this.hazards.checkCarCollision(px, py)) {
+      this._die('car')
+      return
+    }
+
+    // Train collision
+    if (lane.type === 'rail' && this.hazards.checkTrainCollision(px, py)) {
+      this._die('train')
+      return
+    }
+
+    // Eagle idle check
+    if (!this._eagleFired && this.player.getIdleMs() > EAGLE_IDLE_MS) {
+      this._eagleFired = true
+      this.hazards.spawnEagle(px, py, () => this._die('eagle'))
+    }
+
+    // Fallen off bottom of screen
+    const camBottom = this.cameras.main.scrollY + this.scale.height
+    if (this.player.y > camBottom + TILE_SIZE * 2) {
+      this._die('offscreen')
+    }
+  }
+
+  _die(cause) {
+    if (this._dead) return
+    this._dead = true
+    this.player.kill(() => {
+      this.time.delayedCall(600, () => {
+        this.scene.start('GameOver', { score: this.player.row })
+      })
+    })
   }
 }
