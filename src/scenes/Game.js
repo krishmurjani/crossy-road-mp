@@ -127,6 +127,9 @@ export default class Game extends Phaser.Scene {
 
     for (const obs of lane.obstacles) {
       if (obs.kind === 'tree') {
+        // Shadow first (behind tree)
+        this.add.image(this._colToX(obs.col), y + TILE_H * 0.5, 'shadow')
+          .setDisplaySize(TILE_W * 0.8, 18).setAlpha(0.4).setDepth(row)
         this.add.image(this._colToX(obs.col), y - 10, 'tree')
           .setDisplaySize(TILE_W, TILE_H + 26).setDepth(row + 1)
       }

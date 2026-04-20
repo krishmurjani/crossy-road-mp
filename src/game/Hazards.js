@@ -37,22 +37,26 @@ export default class Hazards {
 
   _spawnCars(lane, row, y) {
     for (const obs of lane.obstacles) {
+      const shadow = this.scene.add.image(obs.startX, y + TILE_H * 0.55, 'shadow')
+        .setDisplaySize(obs.width * 0.9, 20).setAlpha(0.4).setDepth(3)
       const sprite = this.scene.add.image(obs.startX, y, obs.textureKey)
         .setDisplaySize(obs.width, TILE_H * 0.8)
         .setDepth(5)
       sprite._direction = lane.direction
       sprite._row = row
-      if (lane.direction < 0) sprite.setFlipX(true)
-      this.cars.push({ sprite, row, speed: lane.speed, direction: lane.direction, width: obs.width })
+      if (lane.direction < 0) { sprite.setFlipX(true); shadow.setFlipX(true) }
+      this.cars.push({ sprite, shadow, row, speed: lane.speed, direction: lane.direction, width: obs.width })
     }
   }
 
   _spawnLogs(lane, row, y) {
     for (const obs of lane.obstacles) {
+      const shadow = this.scene.add.image(obs.startX, y + TILE_H * 0.45, 'shadow')
+        .setDisplaySize(obs.width * 0.85, 16).setAlpha(0.35).setDepth(3)
       const sprite = this.scene.add.image(obs.startX, y, 'log')
         .setDisplaySize(obs.width, TILE_H * 0.65)
         .setDepth(4)
-      this.logs.push({ sprite, row, speed: lane.speed, direction: lane.direction, width: obs.width })
+      this.logs.push({ sprite, shadow, row, speed: lane.speed, direction: lane.direction, width: obs.width })
     }
   }
 
@@ -157,22 +161,28 @@ export default class Hazards {
     // Move cars and wrap
     for (const car of this.cars) {
       car.sprite.x += car.direction * car.speed * dt
+      car.shadow.x = car.sprite.x
       const halfW = car.width / 2
       if (car.direction > 0 && car.sprite.x > mapW + halfW + SPAWN_BUFFER) {
         car.sprite.x = -halfW - SPAWN_BUFFER
+        car.shadow.x = car.sprite.x
       } else if (car.direction < 0 && car.sprite.x < -halfW - SPAWN_BUFFER) {
         car.sprite.x = mapW + halfW + SPAWN_BUFFER
+        car.shadow.x = car.sprite.x
       }
     }
 
     // Move logs and wrap
     for (const log of this.logs) {
       log.sprite.x += log.direction * log.speed * dt
+      log.shadow.x = log.sprite.x
       const halfW = log.width / 2
       if (log.direction > 0 && log.sprite.x > mapW + halfW + SPAWN_BUFFER) {
         log.sprite.x = -halfW - SPAWN_BUFFER
+        log.shadow.x = log.sprite.x
       } else if (log.direction < 0 && log.sprite.x < -halfW - SPAWN_BUFFER) {
         log.sprite.x = mapW + halfW + SPAWN_BUFFER
+        log.shadow.x = log.sprite.x
       }
     }
   }
@@ -220,11 +230,11 @@ export default class Hazards {
 
   destroyRow(row) {
     this.cars = this.cars.filter(c => {
-      if (c.row === row) { c.sprite.destroy(); return false }
+      if (c.row === row) { c.sprite.destroy(); c.shadow?.destroy(); return false }
       return true
     })
     this.logs = this.logs.filter(l => {
-      if (l.row === row) { l.sprite.destroy(); return false }
+      if (l.row === row) { l.sprite.destroy(); l.shadow?.destroy(); return false }
       return true
     })
     if (this._signalTimers[row]) {
