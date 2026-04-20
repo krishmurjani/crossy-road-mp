@@ -1,14 +1,14 @@
-import { TILE_SIZE, MAP_COLS } from './MapGenerator.js'
+import { TILE_SIZE, TILE_W, TILE_H, MAP_COLS } from './MapGenerator.js'
 import { Sounds } from '../assets/sounds.js'
 
-const ROAD_WIDTH = MAP_COLS * TILE_SIZE
-const SPAWN_BUFFER = TILE_SIZE * 3   // off-screen buffer before wrapping
+const ROAD_WIDTH = MAP_COLS * TILE_W
+const SPAWN_BUFFER = TILE_W * 3
 
 export default class Hazards {
   constructor(scene, map) {
     this.scene = scene
     this.map = map
-    this._rowToY = (row) => -row * TILE_SIZE
+    this._rowToY = (row) => -row * TILE_H
 
     this.cars = []    // { sprite, row, speed, direction, width }
     this.logs = []    // { sprite, row, speed, direction, width }
@@ -38,7 +38,7 @@ export default class Hazards {
   _spawnCars(lane, row, y) {
     for (const obs of lane.obstacles) {
       const sprite = this.scene.add.image(obs.startX, y, obs.textureKey)
-        .setDisplaySize(obs.width, TILE_SIZE * 0.75)
+        .setDisplaySize(obs.width, TILE_H * 0.8)
         .setDepth(5)
       sprite._direction = lane.direction
       sprite._row = row
@@ -50,7 +50,7 @@ export default class Hazards {
   _spawnLogs(lane, row, y) {
     for (const obs of lane.obstacles) {
       const sprite = this.scene.add.image(obs.startX, y, 'log')
-        .setDisplaySize(obs.width, TILE_SIZE * 0.65)
+        .setDisplaySize(obs.width, TILE_H * 0.65)
         .setDepth(4)
       this.logs.push({ sprite, row, speed: lane.speed, direction: lane.direction, width: obs.width })
     }
@@ -60,9 +60,9 @@ export default class Hazards {
     const fireAt = () => {
       // Show signal 3s before train
       const signalX = lane.direction > 0
-        ? -TILE_SIZE
-        : MAP_COLS * TILE_SIZE + TILE_SIZE
-      const signalSprite = this.scene.add.image(signalX, y - TILE_SIZE * 0.5, 'signal')
+        ? -TILE_W
+        : MAP_COLS * TILE_W + TILE_W
+      const signalSprite = this.scene.add.image(signalX, y - TILE_H * 0.5, 'signal')
         .setDisplaySize(32, 48).setDepth(8)
 
       // Flash the signal with ding sounds
@@ -92,16 +92,16 @@ export default class Hazards {
   }
 
   _fireTrain(lane, row, y) {
-    const trainW = TILE_SIZE * 5
+    const trainW = TILE_W * 5
     const startX = lane.direction > 0
-      ? -trainW - TILE_SIZE
-      : MAP_COLS * TILE_SIZE + TILE_SIZE
+      ? -trainW - TILE_W
+      : MAP_COLS * TILE_W + TILE_W
     const endX = lane.direction > 0
-      ? MAP_COLS * TILE_SIZE + trainW + TILE_SIZE
-      : -trainW - TILE_SIZE
+      ? MAP_COLS * TILE_W + trainW + TILE_W
+      : -trainW - TILE_W
 
     const sprite = this.scene.add.image(startX, y, 'train')
-      .setDisplaySize(trainW, TILE_SIZE * 0.8)
+      .setDisplaySize(trainW, TILE_H * 0.8)
       .setDepth(6)
     if (lane.direction < 0) sprite.setFlipX(true)
 
@@ -123,13 +123,13 @@ export default class Hazards {
     const startY = playerY - this.scene.scale.height * 0.8
 
     this.eagle = this.scene.add.image(startX, startY, 'eagle')
-      .setDisplaySize(TILE_SIZE * 2, TILE_SIZE)
+      .setDisplaySize(TILE_W * 2, TILE_H)
       .setDepth(20)
       .setAlpha(0)
 
     this.scene.tweens.add({
       targets: this.eagle,
-      y: playerY - TILE_SIZE * 0.3,
+      y: playerY - TILE_H * 0.3,
       alpha: 1,
       duration: 600,
       ease: 'Quad.easeIn',
@@ -152,7 +152,7 @@ export default class Hazards {
   }
 
   update(dt) {
-    const mapW = MAP_COLS * TILE_SIZE
+    const mapW = MAP_COLS * TILE_W
 
     // Move cars and wrap
     for (const car of this.cars) {
@@ -181,7 +181,7 @@ export default class Hazards {
   getLogAtPlayer(playerX, playerY) {
     for (const log of this.logs) {
       const ly = log.sprite.y
-      if (Math.abs(ly - playerY) < TILE_SIZE * 0.6) {
+      if (Math.abs(ly - playerY) < TILE_H * 0.6) {
         const lx = log.sprite.x
         const hw = log.width / 2
         if (playerX >= lx - hw && playerX <= lx + hw) {
@@ -195,9 +195,9 @@ export default class Hazards {
   // Returns true if player collides with a car
   checkCarCollision(playerX, playerY) {
     for (const car of this.cars) {
-      if (Math.abs(car.sprite.y - playerY) > TILE_SIZE * 0.5) continue
+      if (Math.abs(car.sprite.y - playerY) > TILE_H * 0.5) continue
       const hw = car.width / 2 - 6
-      const hh = TILE_SIZE * 0.3
+      const hh = TILE_H * 0.3
       if (
         Math.abs(car.sprite.x - playerX) < hw &&
         Math.abs(car.sprite.y - playerY) < hh
@@ -208,10 +208,10 @@ export default class Hazards {
 
   // Returns true if player collides with a moving train
   checkTrainCollision(playerX, playerY) {
-    const trainW = TILE_SIZE * 5
+    const trainW = TILE_W * 5
     for (const t of this.trains) {
       if (!t.active || !t.sprite.active) continue
-      if (Math.abs(t.sprite.y - playerY) > TILE_SIZE * 0.5) continue
+      if (Math.abs(t.sprite.y - playerY) > TILE_H * 0.5) continue
       const hw = trainW / 2 - 4
       if (Math.abs(t.sprite.x - playerX) < hw) return true
     }

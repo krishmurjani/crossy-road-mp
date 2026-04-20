@@ -9,7 +9,7 @@ export default class Preload extends Phaser.Scene {
 
     this.add.rectangle(0, 0, width, height, 0x111111).setOrigin(0)
     const label = this.add.text(width / 2, height / 2, 'Loading...', {
-      fontSize: '24px', color: '#ffffff', fontFamily: 'monospace'
+      fontSize: '24px', color: '#ffffff', fontFamily: '"Press Start 2P", monospace'
     }).setOrigin(0.5)
 
     generateSprites(this)

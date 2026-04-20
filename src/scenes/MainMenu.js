@@ -17,29 +17,29 @@ export default class MainMenu extends Phaser.Scene {
     this.add.image(width - 80, height * 0.28, 'chicken_red').setDisplaySize(56, 56).setAngle(15)
 
     this.add.text(width / 2, height * 0.14, 'CROSSY ROAD', {
-      fontSize: '38px', color: '#ffe135', fontFamily: 'monospace',
+      fontSize: '38px', color: '#ffe135', fontFamily: '"Press Start 2P", monospace',
       stroke: '#000', strokeThickness: 6
     }).setOrigin(0.5)
 
     this.add.text(width / 2, height * 0.22, 'MULTIPLAYER', {
-      fontSize: '20px', color: '#90caf9', fontFamily: 'monospace',
+      fontSize: '20px', color: '#90caf9', fontFamily: '"Press Start 2P", monospace',
       stroke: '#000', strokeThickness: 3
     }).setOrigin(0.5)
 
     const btnCreate = this.add.text(width / 2, height * 0.5, '[ CREATE ROOM ]', {
-      fontSize: '24px', color: '#ffe135', fontFamily: 'monospace',
+      fontSize: '24px', color: '#ffe135', fontFamily: '"Press Start 2P", monospace',
       backgroundColor: '#1a3a1a', padding: { x: 18, y: 12 },
       stroke: '#000', strokeThickness: 2
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
 
     const btnJoin = this.add.text(width / 2, height * 0.62, '[ JOIN ROOM ]', {
-      fontSize: '24px', color: '#ffffff', fontFamily: 'monospace',
+      fontSize: '24px', color: '#ffffff', fontFamily: '"Press Start 2P", monospace',
       backgroundColor: '#1a1a3a', padding: { x: 18, y: 12 },
       stroke: '#000', strokeThickness: 2
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
 
     const btnSolo = this.add.text(width / 2, height * 0.76, '[ SOLO PLAY ]', {
-      fontSize: '18px', color: '#aaa', fontFamily: 'monospace',
+      fontSize: '18px', color: '#aaa', fontFamily: '"Press Start 2P", monospace',
       backgroundColor: '#222', padding: { x: 14, y: 8 }
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
 
@@ -58,7 +58,7 @@ export default class MainMenu extends Phaser.Scene {
 
     // Version tag
     this.add.text(width / 2, height - 20, 'v0.1', {
-      fontSize: '12px', color: '#444', fontFamily: 'monospace'
+      fontSize: '12px', color: '#444', fontFamily: '"Press Start 2P", monospace'
     }).setOrigin(0.5)
   }
 }

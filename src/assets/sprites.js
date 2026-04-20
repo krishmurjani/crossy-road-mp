@@ -1,22 +1,16 @@
-// All sprites drawn via Phaser Graphics API — no external image files needed.
-// Call generateSprites(scene) in Preload to register all textures.
+// Voxel-style sprites with top face + front face for isometric look.
+// No outlines. All drawn via Phaser Graphics API.
 
-const TILE = 64
+export const TILE_W = 64   // tile width
+export const TILE_H = 40   // tile height (Y-compressed for oblique perspective)
+export const VOXEL_FRONT = 18  // height of front face on voxel objects
+
 const CHICKEN_COLORS = {
-  white:  { body: 0xf5f5f5, wing: 0xdddddd, comb: 0xff3333, beak: 0xffaa00, feet: 0xffaa00 },
-  yellow: { body: 0xffe135, wing: 0xf0c000, comb: 0xff3333, beak: 0xff8800, feet: 0xff8800 },
-  red:    { body: 0xe03030, wing: 0xb82020, comb: 0xff8888, beak: 0xffaa00, feet: 0xffaa00 },
-  blue:   { body: 0x3a7bd5, wing: 0x2660b0, comb: 0xff3333, beak: 0xffaa00, feet: 0xffaa00 },
-  green:  { body: 0x3ab54a, wing: 0x2a8a38, comb: 0xff3333, beak: 0xffaa00, feet: 0xffaa00 },
-}
-
-function drawPixels(gfx, pixels, scale = 1) {
-  for (const [color, rects] of Object.entries(pixels)) {
-    gfx.fillStyle(parseInt(color), 1)
-    for (const [x, y, w, h] of rects) {
-      gfx.fillRect(x * scale, y * scale, (w || 1) * scale, (h || 1) * scale)
-    }
-  }
+  white:  { top: 0xf0f0f0, front: 0xc8c8c8, comb: 0xdd2222, beak: 0xffaa00, feet: 0xffaa00, wing: 0xd8d8d8 },
+  yellow: { top: 0xffe135, front: 0xd4a800, comb: 0xdd2222, beak: 0xff8800, feet: 0xff8800, wing: 0xf0c800 },
+  red:    { top: 0xe03030, front: 0xa01818, comb: 0xff9999, beak: 0xffaa00, feet: 0xffaa00, wing: 0xc02020 },
+  blue:   { top: 0x4a90e2, front: 0x2a60b0, comb: 0xdd2222, beak: 0xffaa00, feet: 0xffaa00, wing: 0x3a78c8 },
+  green:  { top: 0x4caf50, front: 0x2e7d32, comb: 0xdd2222, beak: 0xffaa00, feet: 0xffaa00, wing: 0x3a9040 },
 }
 
 export function generateSprites(scene) {
@@ -25,250 +19,292 @@ export function generateSprites(scene) {
   generateObstacles(scene)
 }
 
-function generateChickens(scene) {
-  const S = 4 // pixel scale: 16x16 logical → 64x64 canvas
+// ─── Chickens ────────────────────────────────────────────────────────────────
 
+function generateChickens(scene) {
   for (const [name, c] of Object.entries(CHICKEN_COLORS)) {
     const key = `chicken_${name}`
     if (scene.textures.exists(key)) continue
 
-    const gfx = scene.make.graphics({ x: 0, y: 0, add: false })
+    const W = 40, H = 52
+    const g = scene.make.graphics({ add: false })
 
-    // body (10×10 centered)
-    gfx.fillStyle(c.body, 1)
-    gfx.fillRect(3 * S, 4 * S, 10 * S, 9 * S)
+    // Body top face (parallelogram-ish rectangle, lighter)
+    g.fillStyle(c.top, 1)
+    g.fillRect(8, 16, 24, 16)
 
-    // wing shading
-    gfx.fillStyle(c.wing, 1)
-    gfx.fillRect(4 * S, 6 * S, 4 * S, 6 * S)
+    // Body front face (darker)
+    g.fillStyle(c.front, 1)
+    g.fillRect(8, 30, 24, 12)
 
-    // head
-    gfx.fillStyle(c.body, 1)
-    gfx.fillRect(5 * S, 1 * S, 7 * S, 6 * S)
+    // Wing on side
+    g.fillStyle(c.wing, 1)
+    g.fillRect(6, 20, 6, 18)
 
-    // comb (3 bumps)
-    gfx.fillStyle(c.comb, 1)
-    gfx.fillRect(6 * S, 0 * S, 2 * S, 2 * S)
-    gfx.fillRect(9 * S, 0 * S, 2 * S, 2 * S)
-    gfx.fillRect(7 * S, 1 * S, 2 * S, 1 * S)
+    // Head top
+    g.fillStyle(c.top, 1)
+    g.fillRect(18, 6, 16, 12)
 
-    // eye
-    gfx.fillStyle(0x000000, 1)
-    gfx.fillRect(10 * S, 2 * S, 2 * S, 2 * S)
-    gfx.fillStyle(0xffffff, 1)
-    gfx.fillRect(11 * S, 2 * S, 1 * S, 1 * S)
+    // Head front
+    g.fillStyle(c.front, 1)
+    g.fillRect(18, 16, 16, 6)
 
-    // beak
-    gfx.fillStyle(c.beak, 1)
-    gfx.fillRect(12 * S, 3 * S, 3 * S, 2 * S)
+    // Comb (2 bumps on top of head)
+    g.fillStyle(c.comb, 1)
+    g.fillRect(20, 2, 4, 6)
+    g.fillRect(26, 4, 4, 4)
 
-    // wattle
-    gfx.fillStyle(0xff3333, 1)
-    gfx.fillRect(12 * S, 5 * S, 2 * S, 2 * S)
+    // Eye
+    g.fillStyle(0x111111, 1)
+    g.fillRect(30, 9, 3, 3)
+    g.fillStyle(0xffffff, 1)
+    g.fillRect(31, 9, 1, 1)
 
-    // feet
-    gfx.fillStyle(c.feet, 1)
-    gfx.fillRect(5 * S, 13 * S, 2 * S, 3 * S)
-    gfx.fillRect(4 * S, 15 * S, 3 * S, 1 * S)
-    gfx.fillRect(9 * S, 13 * S, 2 * S, 3 * S)
-    gfx.fillRect(8 * S, 15 * S, 3 * S, 1 * S)
+    // Beak
+    g.fillStyle(c.beak, 1)
+    g.fillRect(33, 12, 5, 3)
 
-    gfx.generateTexture(key, 16 * S, 16 * S)
-    gfx.destroy()
+    // Wattle
+    g.fillStyle(0xdd2222, 1)
+    g.fillRect(33, 15, 3, 3)
+
+    // Feet
+    g.fillStyle(c.feet, 1)
+    g.fillRect(12, 42, 4, 6)
+    g.fillRect(10, 47, 6, 2)
+    g.fillRect(22, 42, 4, 6)
+    g.fillRect(20, 47, 6, 2)
+
+    g.generateTexture(key, W, H)
+    g.destroy()
   }
 }
 
-function generateTiles(scene) {
-  const T = TILE
+// ─── Tiles ───────────────────────────────────────────────────────────────────
 
-  // Grass
+function generateTiles(scene) {
+  const W = TILE_W, H = TILE_H
+
   if (!scene.textures.exists('tile_grass')) {
     const g = scene.make.graphics({ add: false })
-    g.fillStyle(0x4a7c30, 1)
-    g.fillRect(0, 0, T, T)
-    g.fillStyle(0x3d6828, 1)
-    for (let i = 0; i < 6; i++) {
-      g.fillRect((i * 13) % T, (i * 17) % T, 4, 4)
-    }
-    g.generateTexture('tile_grass', T, T)
+    // Top face (bright green)
+    g.fillStyle(0x8dc63f, 1)
+    g.fillRect(0, 0, W, H)
+    // Subtle variation
+    g.fillStyle(0x7ab82e, 1)
+    g.fillRect(0, 0, W, 3)
+    g.fillRect(0, H - 3, W, 3)
+    g.generateTexture('tile_grass', W, H)
     g.destroy()
   }
 
-  // Road
   if (!scene.textures.exists('tile_road')) {
     const g = scene.make.graphics({ add: false })
-    g.fillStyle(0x2c2c2c, 1)
-    g.fillRect(0, 0, T, T)
-    g.fillStyle(0x444444, 1)
-    g.fillRect(0, 0, T, 2)
-    g.fillRect(0, T - 2, T, 2)
-    g.generateTexture('tile_road', T, T)
+    g.fillStyle(0x555555, 1)
+    g.fillRect(0, 0, W, H)
+    // Lane edge lines
+    g.fillStyle(0x777777, 1)
+    g.fillRect(0, 0, W, 3)
+    g.fillRect(0, H - 3, W, 3)
+    // Dashed center line
+    g.fillStyle(0xdddddd, 1)
+    for (let x = 4; x < W; x += 16) g.fillRect(x, H / 2 - 1, 8, 2)
+    g.generateTexture('tile_road', W, H)
     g.destroy()
   }
 
-  // River
   if (!scene.textures.exists('tile_river')) {
     const g = scene.make.graphics({ add: false })
     g.fillStyle(0x1565c0, 1)
-    g.fillRect(0, 0, T, T)
-    g.fillStyle(0x1976d2, 1)
-    for (let i = 0; i < 3; i++) {
-      g.fillRect(i * 22, 10 + i * 8, 18, 4)
-    }
-    g.generateTexture('tile_river', T, T)
+    g.fillRect(0, 0, W, H)
+    // Water shimmer lines
+    g.fillStyle(0x1e88e5, 1)
+    g.fillRect(0, 6, W, 4)
+    g.fillRect(0, 18, W, 3)
+    g.fillRect(0, 30, W, 4)
+    g.generateTexture('tile_river', W, H)
     g.destroy()
   }
 
-  // Rail
   if (!scene.textures.exists('tile_rail')) {
     const g = scene.make.graphics({ add: false })
-    g.fillStyle(0x888888, 1)
-    g.fillRect(0, 0, T, T)
-    // sleepers
-    g.fillStyle(0x5d4037, 1)
-    for (let i = 0; i < 4; i++) {
-      g.fillRect(i * 16 + 2, 0, 10, T)
-    }
-    // rails
-    g.fillStyle(0xaaaaaa, 1)
-    g.fillRect(0, 12, T, 5)
-    g.fillRect(0, T - 17, T, 5)
-    g.generateTexture('tile_rail', T, T)
+    // Gravel base
+    g.fillStyle(0x9e9e9e, 1)
+    g.fillRect(0, 0, W, H)
+    // Sleepers (crossties)
+    g.fillStyle(0x6d4c41, 1)
+    for (let x = 2; x < W; x += 14) g.fillRect(x, 0, 8, H)
+    // Rails
+    g.fillStyle(0xbdbdbd, 1)
+    g.fillRect(0, 8, W, 4)
+    g.fillRect(0, H - 12, W, 4)
+    g.generateTexture('tile_rail', W, H)
     g.destroy()
   }
 }
 
+// ─── Obstacles ───────────────────────────────────────────────────────────────
+
 function generateObstacles(scene) {
-  const T = TILE
+  const TW = TILE_W, TH = TILE_H
+  const F = VOXEL_FRONT
 
-  // Car (2×1 tiles wide)
-  if (!scene.textures.exists('car_red')) {
+  // ── Cars ──
+  const carConfigs = [
+    { key: 'car_red',    top: 0xe53935, front: 0xb71c1c, roof: 0xfafafa, roofFront: 0xe0e0e0 },
+    { key: 'car_yellow', top: 0xf9a825, front: 0xe65100, roof: 0xfafafa, roofFront: 0xe0e0e0 },
+    { key: 'car_blue',   top: 0x1e88e5, front: 0x0d47a1, roof: 0xfafafa, roofFront: 0xe0e0e0 },
+  ]
+  for (const c of carConfigs) {
+    if (scene.textures.exists(c.key)) continue
+    const CW = TW * 2, CH = TH + F
     const g = scene.make.graphics({ add: false })
-    g.fillStyle(0xd32f2f, 1)
-    g.fillRect(4, 8, T * 2 - 8, T - 16)
+    // Body top
+    g.fillStyle(c.top, 1)
+    g.fillRect(4, 0, CW - 8, TH - 4)
+    // Body front face
+    g.fillStyle(c.front, 1)
+    g.fillRect(4, TH - 4, CW - 8, F)
+    // Roof top (slightly recessed)
+    g.fillStyle(c.roof, 1)
+    g.fillRect(CW * 0.3, 4, CW * 0.4, TH * 0.45)
+    // Roof front
+    g.fillStyle(c.roofFront, 1)
+    g.fillRect(CW * 0.3, TH * 0.45 + 4, CW * 0.4, 8)
+    // Windows (dark)
     g.fillStyle(0x90caf9, 1)
-    g.fillRect(12, 14, 40, 22)
-    g.fillStyle(0x222222, 1)
-    g.fillRect(4, 46, 22, 14)
-    g.fillRect(T + 2, 46, 22, 14)
-    g.fillStyle(0xffee58, 1)
-    g.fillRect(T * 2 - 14, 20, 8, 10)
-    g.generateTexture('car_red', T * 2, T)
+    g.fillRect(CW * 0.32, 6, CW * 0.16, TH * 0.35)
+    g.fillRect(CW * 0.52, 6, CW * 0.16, TH * 0.35)
+    // Wheels
+    g.fillStyle(0x212121, 1)
+    g.fillRect(6, TH + 2, 14, F - 4)
+    g.fillRect(CW - 20, TH + 2, 14, F - 4)
+    // Headlight
+    g.fillStyle(0xfff9c4, 1)
+    g.fillRect(CW - 10, TH * 0.2, 6, 10)
+    g.generateTexture(c.key, CW, CH)
     g.destroy()
   }
 
-  if (!scene.textures.exists('car_yellow')) {
-    const g = scene.make.graphics({ add: false })
-    g.fillStyle(0xf9a825, 1)
-    g.fillRect(4, 8, T * 2 - 8, T - 16)
-    g.fillStyle(0x90caf9, 1)
-    g.fillRect(12, 14, 40, 22)
-    g.fillStyle(0x222222, 1)
-    g.fillRect(4, 46, 22, 14)
-    g.fillRect(T + 2, 46, 22, 14)
-    g.fillStyle(0xffee58, 1)
-    g.fillRect(T * 2 - 14, 20, 8, 10)
-    g.generateTexture('car_yellow', T * 2, T)
-    g.destroy()
-  }
-
-  // Log (3×1 tiles)
+  // ── Log ──
   if (!scene.textures.exists('log')) {
+    const LW = TW * 3, LH = TH * 0.7 + F
+    const topH = Math.round(TH * 0.7)
     const g = scene.make.graphics({ add: false })
+    // Log top (brown)
+    g.fillStyle(0x8d6e63, 1)
+    g.fillRect(0, 0, LW, topH)
+    // Wood grain on top
     g.fillStyle(0x795548, 1)
-    g.fillRect(0, 8, T * 3, T - 16)
+    for (let x = 12; x < LW; x += 20) g.fillRect(x, 0, 3, topH)
+    // Log front face
     g.fillStyle(0x6d4c41, 1)
-    for (let i = 0; i < 4; i++) {
-      g.fillRect(i * 48, 8, 4, T - 16)
-    }
-    g.fillStyle(0xa1887f, 1)
-    g.fillRect(0, 12, T * 3, 6)
-    g.fillRect(0, T - 18, T * 3, 6)
-    // end caps
+    g.fillRect(0, topH, LW, F)
+    // End caps
     g.fillStyle(0xbcaaa4, 1)
-    g.fillRect(0, 8, 8, T - 16)
-    g.fillRect(T * 3 - 8, 8, 8, T - 16)
-    g.generateTexture('log', T * 3, T)
+    g.fillRect(0, 0, 8, topH + F)
+    g.fillRect(LW - 8, 0, 8, topH + F)
+    // Ring on end cap
+    g.fillStyle(0xa1887f, 1)
+    g.fillRect(2, topH * 0.2, 4, topH * 0.6)
+    g.generateTexture('log', LW, LH)
     g.destroy()
   }
 
-  // Train (5×1 tiles)
+  // ── Train ──
   if (!scene.textures.exists('train')) {
-    const W = T * 5
+    const TRW = TW * 5, TRH = TH + F + 8
     const g = scene.make.graphics({ add: false })
+    // Body top
     g.fillStyle(0x424242, 1)
-    g.fillRect(0, 4, W, T - 8)
-    g.fillStyle(0xef5350, 1)
-    g.fillRect(4, 4, W - 8, 20)
+    g.fillRect(0, 0, TRW, TH)
+    // Red stripe on top
+    g.fillStyle(0xe53935, 1)
+    g.fillRect(0, 0, TRW, 8)
+    // Windows
     g.fillStyle(0x90caf9, 1)
-    for (let i = 0; i < 4; i++) {
-      g.fillRect(20 + i * 60, 10, 40, 12)
-    }
-    g.fillStyle(0x222222, 1)
-    for (let i = 0; i < 6; i++) {
-      g.fillRect(10 + i * 50, T - 14, 28, 12)
-    }
-    g.fillStyle(0xffee58, 1)
-    g.fillRect(W - 14, 20, 10, 14)
-    g.generateTexture('train', W, T)
+    for (let i = 0; i < 4; i++) g.fillRect(20 + i * 70, 12, 44, TH - 20)
+    // Front face
+    g.fillStyle(0x333333, 1)
+    g.fillRect(0, TH, TRW, F + 8)
+    // Wheels
+    g.fillStyle(0x111111, 1)
+    for (let i = 0; i < 5; i++) g.fillRect(10 + i * 60, TH + 6, 28, 16)
+    // Headlight
+    g.fillStyle(0xfff9c4, 1)
+    g.fillRect(TRW - 16, TH * 0.3, 12, 12)
+    g.generateTexture('train', TRW, TRH)
     g.destroy()
   }
 
-  // Eagle (2×1 tiles)
+  // ── Eagle ──
   if (!scene.textures.exists('eagle')) {
+    const EW = TW * 2, EH = TH + 8
     const g = scene.make.graphics({ add: false })
-    // body
+    // Wings spread
     g.fillStyle(0x5d4037, 1)
-    g.fillRect(48, 20, 32, 24)
-    // wings spread
+    g.fillRect(0, EH * 0.3, EW, EH * 0.35)
+    // Body
     g.fillStyle(0x4e342e, 1)
-    g.fillRect(0, 16, 48, 16)
-    g.fillRect(80, 16, 48, 16)
-    // white head
-    g.fillStyle(0xf5f5f5, 1)
-    g.fillRect(56, 10, 20, 18)
-    // eye
-    g.fillStyle(0xffee58, 1)
-    g.fillRect(68, 14, 4, 4)
-    // beak
+    g.fillRect(EW * 0.35, EH * 0.1, EW * 0.3, EH * 0.7)
+    // White head
+    g.fillStyle(0xfafafa, 1)
+    g.fillRect(EW * 0.42, EH * 0.05, EW * 0.2, EH * 0.3)
+    // Eye
+    g.fillStyle(0xf9a825, 1)
+    g.fillRect(EW * 0.57, EH * 0.12, 5, 5)
+    // Beak
     g.fillStyle(0xffa000, 1)
-    g.fillRect(76, 16, 8, 5)
-    // talons
+    g.fillRect(EW * 0.62, EH * 0.18, 10, 5)
+    // Talons
     g.fillStyle(0xffa000, 1)
-    g.fillRect(52, 44, 8, 6)
-    g.fillRect(68, 44, 8, 6)
-    g.generateTexture('eagle', T * 2, T)
+    g.fillRect(EW * 0.4, EH * 0.8, 8, 6)
+    g.fillRect(EW * 0.55, EH * 0.8, 8, 6)
+    g.generateTexture('eagle', EW, EH)
     g.destroy()
   }
 
-  // Tree (1×1 tile)
+  // ── Tree (voxel cube) ──
   if (!scene.textures.exists('tree')) {
+    const treeW = TW, treeH = TH + F + 16
+    const foliageTopH = Math.round(treeH * 0.55)
     const g = scene.make.graphics({ add: false })
-    // trunk
+    // Trunk front
     g.fillStyle(0x5d4037, 1)
-    g.fillRect(26, 42, 12, 22)
-    // foliage layers
-    g.fillStyle(0x2e7d32, 1)
-    g.fillRect(12, 30, 40, 20)
-    g.fillStyle(0x388e3c, 1)
-    g.fillRect(16, 18, 32, 18)
-    g.fillStyle(0x43a047, 1)
-    g.fillRect(22, 6, 20, 16)
-    g.generateTexture('tree', T, T)
+    g.fillRect(treeW * 0.38, foliageTopH + 6, treeW * 0.24, treeH - foliageTopH - 6)
+    // Foliage top face (bright green)
+    g.fillStyle(0x7cb342, 1)
+    g.fillRect(6, 8, treeW - 12, foliageTopH - 8)
+    // Foliage front face (dark green)
+    g.fillStyle(0x558b2f, 1)
+    g.fillRect(6, foliageTopH - 8, treeW - 12, 16)
+    // Lighter patch on foliage top
+    g.fillStyle(0x9ccc65, 1)
+    g.fillRect(14, 14, treeW * 0.35, foliageTopH * 0.35)
+    g.generateTexture('tree', treeW, treeH)
     g.destroy()
   }
 
-  // Train signal (small, 0.5 tile)
+  // ── Signal ──
   if (!scene.textures.exists('signal')) {
     const g = scene.make.graphics({ add: false })
-    g.fillStyle(0x333333, 1)
-    g.fillRect(14, 4, 4, 40)
-    g.fillStyle(0x333333, 1)
-    g.fillRect(4, 4, 24, 28)
-    g.fillStyle(0xff1744, 1)
-    g.fillCircle(16, 14, 6)
-    g.fillCircle(16, 28, 6)
-    g.generateTexture('signal', 32, 48)
+    g.fillStyle(0x424242, 1)
+    g.fillRect(12, 8, 4, 36)
+    g.fillStyle(0x212121, 1)
+    g.fillRect(4, 8, 20, 24)
+    g.fillStyle(0xe53935, 1)
+    g.fillCircle(14, 16, 5)
+    g.fillCircle(14, 28, 5)
+    g.generateTexture('signal', 28, 48)
+    g.destroy()
+  }
+
+  // ── Shadow ellipse ──
+  if (!scene.textures.exists('shadow')) {
+    const g = scene.make.graphics({ add: false })
+    g.fillStyle(0x000000, 0.35)
+    g.fillEllipse(40, 14, 56, 18)
+    g.generateTexture('shadow', 80, 28)
     g.destroy()
   }
 }

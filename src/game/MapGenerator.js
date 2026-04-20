@@ -1,8 +1,10 @@
 // Seeded deterministic map generator using mulberry32 PRNG.
 // Same seed → identical lane sequence on both clients (multiplayer parity).
 
-export const TILE_SIZE = 64
-export const MAP_COLS = 7  // number of horizontal tiles
+export const TILE_SIZE = 64   // kept for collision/grid logic
+export const TILE_W = 64      // rendered tile width
+export const TILE_H = 40      // rendered tile height (Y-compressed)
+export const MAP_COLS = 7     // number of horizontal tiles
 
 function mulberry32(seed) {
   return function () {

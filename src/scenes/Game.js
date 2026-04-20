@@ -1,5 +1,5 @@
 import * as Phaser from 'phaser'
-import MapGenerator, { TILE_SIZE, MAP_COLS } from '../game/MapGenerator.js'
+import MapGenerator, { TILE_SIZE, TILE_W, TILE_H, MAP_COLS } from '../game/MapGenerator.js'
 import { generateSprites } from '../assets/sprites.js'
 import Player from '../game/Player.js'
 import Controls from '../game/Controls.js'
@@ -9,7 +9,7 @@ import Opponent from '../game/Opponent.js'
 import { updatePosition, reportDeath, subscribeToOpponent } from '../firebase/room.js'
 import { Sounds } from '../assets/sounds.js'
 
-const VISIBLE_AHEAD = 14
+const VISIBLE_AHEAD = 16
 const VISIBLE_BEHIND = 3
 const EAGLE_IDLE_MS = 5000
 const SYNC_INTERVAL_MS = 80
@@ -49,24 +49,18 @@ export default class Game extends Phaser.Scene {
     )
 
     this.cameras.main.startFollow(this.player.sprite, true, 0.08, 0.08)
-    this.cameras.main.setFollowOffset(0, this.scale.height * 0.22)
+    this.cameras.main.setFollowOffset(0, this.scale.height * 0.25)
 
     this.hud = new HUD(this)
     this._maxRow = 0
 
-    // Opponent ghost (only in multiplayer)
     if (this.roomCode) {
       this.opponent = new Opponent(this, this.opponentColor, this.opponentInitials)
       const opponentId = this.playerId === 'p1' ? 'p2' : 'p1'
       this._unsubOpponent = subscribeToOpponent(this.roomCode, opponentId, (data) => {
         if (!data) return
         this.opponent.updateFromServer(data)
-        if (data.dead && data.score !== undefined) {
-          this._opponentFinalScore = data.score
-          this.hud.setOpponentScore(data.score)
-        } else if (data.score !== undefined) {
-          this.hud.setOpponentScore(data.score)
-        }
+        if (data.score !== undefined) this.hud.setOpponentScore(data.score)
       })
     }
 
@@ -79,7 +73,8 @@ export default class Game extends Phaser.Scene {
     emitter.on('move-right',   () => { Sounds.unlock(); this._tryMove('right') })
   }
 
-  _rowToY(row) { return -row * TILE_SIZE }
+  _rowToY(row) { return -row * TILE_H }
+  _colToX(col) { return col * TILE_W + TILE_W / 2 }
 
   _tryMove(direction) {
     if (this._dead) return
@@ -88,9 +83,9 @@ export default class Game extends Phaser.Scene {
       return this._isTileWalkable(col, row)
     })
     if (moved) {
+      Sounds.hop()
       this._buildVisibleLanes(this.player.row)
       this._spawnHazardLanes(this.player.row)
-      Sounds.hop()
       if (this.player.row > this._maxRow) {
         this._maxRow = this.player.row
         this.hud.setScore(this._maxRow)
@@ -126,13 +121,14 @@ export default class Game extends Phaser.Scene {
     const y = this._rowToY(row)
 
     for (let col = 0; col < MAP_COLS; col++) {
-      this.add.image(col * TILE_SIZE + TILE_SIZE / 2, y, `tile_${lane.type}`)
-        .setDisplaySize(TILE_SIZE, TILE_SIZE).setDepth(0)
+      this.add.image(this._colToX(col), y, `tile_${lane.type}`)
+        .setDisplaySize(TILE_W, TILE_H).setDepth(0)
     }
+
     for (const obs of lane.obstacles) {
       if (obs.kind === 'tree') {
-        this.add.image(obs.col * TILE_SIZE + TILE_SIZE / 2, y, 'tree')
-          .setDisplaySize(TILE_SIZE, TILE_SIZE).setDepth(1)
+        this.add.image(this._colToX(obs.col), y - 10, 'tree')
+          .setDisplaySize(TILE_W, TILE_H + 26).setDepth(row + 1)
       }
     }
   }
@@ -149,7 +145,7 @@ export default class Game extends Phaser.Scene {
     const py = this.player.y
     const lane = this.map.getLane(this.player.row)
 
-    // River: check log riding or drown
+    // River logic
     if (lane.type === 'river' && !this.player.moving) {
       const log = this.hazards.getLogAtPlayer(px, py)
       if (log) {
@@ -177,20 +173,20 @@ export default class Game extends Phaser.Scene {
       return
     }
 
-    // Eagle idle check
+    // Eagle
     if (!this._eagleFired && this.player.getIdleMs() > EAGLE_IDLE_MS) {
       this._eagleFired = true
       Sounds.eagleScreech()
       this.hazards.spawnEagle(px, py, () => this._die('eagle'))
     }
 
-    // Fallen off bottom of screen
+    // Fallen behind camera
     const camBottom = this.cameras.main.scrollY + this.scale.height
-    if (this.player.y > camBottom + TILE_SIZE * 2) {
+    if (this.player.y > camBottom + TILE_H * 2) {
       this._die('offscreen')
     }
 
-    // Sync position to Firebase throttled to SYNC_INTERVAL_MS
+    // Firebase sync
     if (this.roomCode && time - this._lastSyncTime > SYNC_INTERVAL_MS) {
       this._lastSyncTime = time
       updatePosition(this.roomCode, this.playerId, {
@@ -202,11 +198,7 @@ export default class Game extends Phaser.Scene {
   _die(cause) {
     if (this._dead) return
     this._dead = true
-
-    if (this.roomCode) {
-      reportDeath(this.roomCode, this.playerId, this._maxRow).catch(() => {})
-    }
-
+    if (this.roomCode) reportDeath(this.roomCode, this.playerId, this._maxRow).catch(() => {})
     this.player.kill(() => {
       this.time.delayedCall(600, () => {
         this._unsubOpponent?.()

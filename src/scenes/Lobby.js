@@ -25,23 +25,23 @@ export default class Lobby extends Phaser.Scene {
       .setStrokeStyle(2, 0x3a7bd5).setFillStyle(0x111122).setOrigin(0)
 
     this.add.text(width / 2, 56, this.mode === 'create' ? 'CREATE ROOM' : 'JOIN ROOM', {
-      fontSize: '26px', color: '#ffe135', fontFamily: 'monospace',
+      fontSize: '26px', color: '#ffe135', fontFamily: '"Press Start 2P", monospace',
       stroke: '#000', strokeThickness: 4
     }).setOrigin(0.5)
 
     // Color picker
     this.add.text(width / 2, 120, 'CHOOSE YOUR CHICKEN', {
-      fontSize: '14px', color: '#aaa', fontFamily: 'monospace'
+      fontSize: '14px', color: '#aaa', fontFamily: '"Press Start 2P", monospace'
     }).setOrigin(0.5)
     new ColorPicker(this, width / 2, 175, (color) => { this._selectedColor = color })
 
     // Initials
     this.add.text(width / 2, 230, 'YOUR INITIALS (3 CHARS)', {
-      fontSize: '14px', color: '#aaa', fontFamily: 'monospace'
+      fontSize: '14px', color: '#aaa', fontFamily: '"Press Start 2P", monospace'
     }).setOrigin(0.5)
 
     this._initialsText = this.add.text(width / 2, 268, this._initials, {
-      fontSize: '28px', color: '#fff', fontFamily: 'monospace',
+      fontSize: '28px', color: '#fff', fontFamily: '"Press Start 2P", monospace',
       backgroundColor: '#333', padding: { x: 14, y: 8 }
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
 
@@ -58,7 +58,7 @@ export default class Lobby extends Phaser.Scene {
 
     // Back button
     this.add.text(width / 2, height - 44, '[ BACK ]', {
-      fontSize: '18px', color: '#888', fontFamily: 'monospace',
+      fontSize: '18px', color: '#888', fontFamily: '"Press Start 2P", monospace',
       backgroundColor: '#222', padding: { x: 12, y: 6 }
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
       .on('pointerdown', () => {
@@ -69,7 +69,7 @@ export default class Lobby extends Phaser.Scene {
 
   _buildCreateUI(width, height) {
     const btn = this.add.text(width / 2, 380, '[ CREATE ROOM ]', {
-      fontSize: '22px', color: '#ffe135', fontFamily: 'monospace',
+      fontSize: '22px', color: '#ffe135', fontFamily: '"Press Start 2P", monospace',
       backgroundColor: '#333', padding: { x: 16, y: 10 }
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
 
@@ -94,18 +94,18 @@ export default class Lobby extends Phaser.Scene {
 
   _buildJoinUI(width, height) {
     this.add.text(width / 2, 348, 'ENTER ROOM CODE', {
-      fontSize: '14px', color: '#aaa', fontFamily: 'monospace'
+      fontSize: '14px', color: '#aaa', fontFamily: '"Press Start 2P", monospace'
     }).setOrigin(0.5)
 
     this._codeText = this.add.text(width / 2, 388, '_ _ _ _', {
-      fontSize: '32px', color: '#ffe135', fontFamily: 'monospace',
+      fontSize: '32px', color: '#ffe135', fontFamily: '"Press Start 2P", monospace',
       backgroundColor: '#222', padding: { x: 14, y: 8 }
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
 
     this._codeText.on('pointerdown', () => this._openCodeInput(width, height))
 
     this._joinBtn = this.add.text(width / 2, 460, '[ JOIN ]', {
-      fontSize: '22px', color: '#ffffff', fontFamily: 'monospace',
+      fontSize: '22px', color: '#ffffff', fontFamily: '"Press Start 2P", monospace',
       backgroundColor: '#333', padding: { x: 16, y: 10 }
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
 
@@ -180,12 +180,12 @@ export default class Lobby extends Phaser.Scene {
 
   _showWaiting(width, height, code) {
     this._statusText = this.add.text(width / 2, 470, `ROOM CODE:\n${code}`, {
-      fontSize: '28px', color: '#ffe135', fontFamily: 'monospace',
+      fontSize: '28px', color: '#ffe135', fontFamily: '"Press Start 2P", monospace',
       align: 'center', stroke: '#000', strokeThickness: 4
     }).setOrigin(0.5)
 
     this._waitText = this.add.text(width / 2, 560, 'Waiting for opponent...', {
-      fontSize: '16px', color: '#aaa', fontFamily: 'monospace'
+      fontSize: '16px', color: '#aaa', fontFamily: '"Press Start 2P", monospace'
     }).setOrigin(0.5)
 
     this.tweens.add({
@@ -227,7 +227,7 @@ export default class Lobby extends Phaser.Scene {
   _showError(width, msg) {
     if (this._errText) this._errText.destroy()
     this._errText = this.add.text(width / 2, 520, msg, {
-      fontSize: '16px', color: '#ff5555', fontFamily: 'monospace'
+      fontSize: '16px', color: '#ff5555', fontFamily: '"Press Start 2P", monospace'
     }).setOrigin(0.5)
     this.time.delayedCall(3000, () => this._errText?.destroy())
   }
