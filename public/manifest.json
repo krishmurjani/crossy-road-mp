@@ -1,0 +1,11 @@
+{
+  "name": "Crossy Road MP",
+  "short_name": "CrossyMP",
+  "description": "Multiplayer Crossy Road in your browser",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#ffe135",
+  "icons": []
+}
